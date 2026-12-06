@@ -1220,7 +1220,13 @@ def generate_video(
         _clip = _clip.with_start(subtitle_item[0][0])
         _clip = _clip.with_end(subtitle_item[0][1])
         _clip = _clip.with_duration(duration)
-        if params.subtitle_position == "bottom":
+        if getattr(params, "evidence_storyboard", None) is not None:
+            # New evidence-v2 canvases reserve this lane; never cover source text.
+            if _clip.h > 220 or _clip.w > 996:
+                close_clip(_clip)
+                raise ValueError("Evidence subtitle exceeds its reserved lane")
+            _clip = _clip.with_position(("center", 1590 + (240 - _clip.h) / 2))
+        elif params.subtitle_position == "bottom":
             _clip = _clip.with_position(("center", video_height * 0.95 - _clip.h))
         elif params.subtitle_position == "top":
             _clip = _clip.with_position(("center", video_height * 0.05))

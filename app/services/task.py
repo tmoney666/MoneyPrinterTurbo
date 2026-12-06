@@ -24,6 +24,7 @@ from app.services import (
     task_artifacts,
     twelvelabs,
     video,
+    storyboard,
     voice,
 )
 from app.services import upload_post
@@ -448,6 +449,8 @@ def generate_audio(task_id, params, video_script, voice_preview=None):
         - sub_maker: subtitle maker object if TTS is used, None otherwise
     """
     logger.info("\n\n## generating audio")
+    if getattr(params, "evidence_storyboard", None) is not None:
+        return storyboard.generate_audio(task_id, params, video_script)
     # /audio 和 /subtitle 请求模型不包含 custom_audio_file，
     # 这里统一做兼容读取，避免直调接口时抛属性错误。
     requested_custom_audio_file = getattr(params, "custom_audio_file", None)
@@ -567,6 +570,8 @@ def generate_subtitle(task_id, params, video_script, sub_maker, audio_file):
 
 
 def get_video_materials(task_id, params, video_terms, audio_duration):
+    if getattr(params, "evidence_storyboard", None) is not None:
+        return storyboard.resolve_materials(params)
     if params.video_source == "local":
         logger.info("\n\n## preprocess local materials")
         materials = video.preprocess_video(
@@ -637,7 +642,10 @@ def generate_final_videos(
             utils.task_dir(task_id), f"combined-{index}.mp4"
         )
         logger.info(f"\n\n## combining video: {index} => {combined_video_path}")
-        video.combine_videos(
+        if getattr(params, "evidence_storyboard", None) is not None:
+            storyboard.combine(task_id, params, downloaded_videos, audio_file, subtitle_path, combined_video_path)
+        else:
+            video.combine_videos(
             combined_video_path=combined_video_path,
             video_paths=downloaded_videos,
             audio_file=audio_file,

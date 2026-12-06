@@ -92,6 +92,8 @@ class VideoParams(BaseModel):
     video_materials: Optional[List[MaterialInfo]] = (
         None  # Materials used to generate the video
     )
+    # Opt-in prepared canvases with one exact narration segment per ordered image.
+    evidence_storyboard: Optional[List[str]] = Field(default=None, min_length=1, max_length=7)
     
     custom_audio_file: Optional[str] = None  # Custom audio file path, will ignore TTS and can still use Whisper subtitles
     video_language: Optional[str] = ""  # auto detect
